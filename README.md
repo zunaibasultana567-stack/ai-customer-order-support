@@ -1,5 +1,7 @@
 # 📦 AI Customer Order Support (n8n)
 
+![AI Customer Order Support banner](customer-support-banner.jpg)
+
 An automated customer support system for an online store. When a customer submits a support form, the workflow figures out what they need, then either **emails them their order status** or **logs their issue as a ticket**, with each reply written by AI.
 
 Built with **n8n**, a **Groq LLM**, **Google Sheets** and **Gmail**.
@@ -24,6 +26,10 @@ Route query type (IF)
   ├── Order status → Fetch order details → AI drafts status email → Send with Gmail
   └── Issue        → Log ticket in issue sheet → AI drafts acknowledgment → Send with Gmail
 ```
+
+### 🧩 Workflow in n8n
+
+![AI Customer Order Support n8n workflow](customer-support-workflow.png)
 
 ## 🛠️ Tech Stack
 
