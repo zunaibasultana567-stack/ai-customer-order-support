@@ -1,0 +1,427 @@
+{
+  "name": "AI Customer Order Support",
+  "nodes": [
+    {
+      "parameters": {
+        "model": "allam-2-7b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        416,
+        144
+      ],
+      "id": "0122734f-290c-40d6-b85a-83e2cfd7f1a8",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Your groqApi credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "allam-2-7b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        480,
+        464
+      ],
+      "id": "dd5e1ed3-a041-41a1-8e49-04d9225e0e6b",
+      "name": "Groq Chat Model1",
+      "credentials": {
+        "groqApi": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Your groqApi credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_DOCUMENT_ID",
+          "mode": "list",
+          "cachedResultName": "Google Form Support Team For order  "
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Form Responses 1",
+          "mode": "list",
+          "cachedResultName": "Form Responses 1"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        -496,
+        0
+      ],
+      "id": "3c68027a-6efc-44e0-8b52-824b5ededecc",
+      "name": "New Form Submission",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Your googleSheetsTriggerOAuth2Api credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f37805fa-7bea-4a37-9dc7-bc15418922cb",
+              "leftValue": "={{ $json[\"Query Type\"] }}",
+              "rightValue": "Order Tracking",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -208,
+        0
+      ],
+      "id": "26ff74cc-8403-43a4-87e9-0544f0eb9bec",
+      "name": "Route Query Type "
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_DOCUMENT_ID",
+          "mode": "list",
+          "cachedResultName": "AI Customer Order Support – Orders Database"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Orders",
+          "mode": "list",
+          "cachedResultName": "Orders"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Customer Name",
+              "lookupValue": "={{ $json.Name }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        96,
+        0
+      ],
+      "id": "053c7614-97d4-4690-9c13-8c11173502fe",
+      "name": "Fetch Order Details",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Your googleSheetsOAuth2Api credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a helpful and polite Customer Support AI Assistant.\n\nA customer sent the following message:\n\"{{ $('New Form Submission').item.json['Message'] }}\"\n\nHere are their order details retrieved from the database:\n- Customer Name: {{ $json['Customer Name'] }}\n- Order ID: {{ $json['Order ID'] }}\n- Product: {{ $json['Product'] }}\n- Order Status: {{ $json['Order Status'] }}\n- Shipping Status: {{ $json['Shipping Status'] }}\n- Expected Delivery: {{ $json['Expected Delivery'] }}\n\nINSTRUCTIONS FOR YOUR RESPONSE:\n1. Greet the customer politely by their name.\n2. Direct answer: Answer their question clearly using the order details provided above (e.g., mention current status and expected delivery date).\n3. DO NOT output any raw JSON, code blocks, or instructions.\n4. Keep the email response clean, warm, professional, and short.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        368,
+        0
+      ],
+      "id": "4e16302e-1056-4a9b-829e-86d403a58228",
+      "name": "Draft Order Status Email"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Fetch Order Details').item.json[\"Customer Email\"] }}",
+        "subject": "Update Regarding Your Order",
+        "emailType": "text",
+        "message": "={{ $('Draft Order Status Email').item.json.text }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        752,
+        0
+      ],
+      "id": "c84b1fa2-b499-4d17-802d-8d40a7a769a8",
+      "name": "Send Tracking Email",
+      "webhookId": "bd24bb72-37b5-45d7-96c2-0cc602827c56",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Your gmailOAuth2 credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_DOCUMENT_ID",
+          "mode": "list",
+          "cachedResultName": "Issue Sheet "
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $json.Timestamp }}",
+            "Customer Name": "={{ $json.Name }}",
+            "Customer Email": "={{ $json.Email }}",
+            "Issue": "={{ $json.Message }}",
+            "Status": "Pending"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Name",
+              "displayName": "Customer Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Email",
+              "displayName": "Customer Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Issue",
+              "displayName": "Issue",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        96,
+        272
+      ],
+      "id": "d874c792-5174-4c6d-b5d9-85bfc221037e",
+      "name": "Log Ticket in Issue Sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Your googleSheetsOAuth2Api credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert customer support AI for our online store. Write a crisp, empathetic, and professional acknowledgment email to the customer.\n\nSTRICT INSTRUCTION RULES:\n1. DO NOT use cliché openings like \"I hope this email finds you well\" or \"I hope this message finds you well\". Start directly with appreciation or empathy.\n2. NEVER use placeholders like [Your Name], [Company Name], or [Order ID]. Always sign off strictly as \"Customer Support Team\".\n3. Include a clear, short 'Subject:' line at the top.\n4. Address the customer by their first name only.\n5. Apologize sincerely for the specific issue mentioned in their message (e.g., damaged item / broken strap).\n6. Clearly state that our support team is actively reviewing their ticket and will contact them with a solution within 1 to 2 business days.\n7. Keep the entire email under 90 words.\n\nCustomer Name: {{ $('New Form Submission').item.json.Name }}\nCustomer Message: {{ $('New Form Submission').item.json.Message }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        368,
+        272
+      ],
+      "id": "2fec565c-201d-4601-9cd2-073eeeba36c1",
+      "name": "Draft Issue Acknowledgment"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('New Form Submission').item.json.Email }}",
+        "subject": "Support Ticket Update",
+        "emailType": "text",
+        "message": "={{ $json.text }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        768,
+        272
+      ],
+      "id": "23c1668b-8a7a-489c-816d-35ea01dff132",
+      "name": "Send Issue Confirmation Email",
+      "webhookId": "08afcdaa-c884-4d0e-a2c2-9a1bba5dff0b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_CREDENTIAL_ID",
+          "name": "Your gmailOAuth2 credential"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Draft Order Status Email",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Draft Issue Acknowledgment",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New Form Submission": {
+      "main": [
+        [
+          {
+            "node": "Route Query Type ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Query Type ": {
+      "main": [
+        [
+          {
+            "node": "Fetch Order Details",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Ticket in Issue Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Order Details": {
+      "main": [
+        [
+          {
+            "node": "Draft Order Status Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Order Status Email": {
+      "main": [
+        [
+          {
+            "node": "Send Tracking Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Ticket in Issue Sheet": {
+      "main": [
+        [
+          {
+            "node": "Draft Issue Acknowledgment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Issue Acknowledgment": {
+      "main": [
+        [
+          {
+            "node": "Send Issue Confirmation Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
